@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Ganga Map Explorer – Full Advanced Version</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- ================= Leaflet & Routing Machine CSS ================= -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.css" />
+
+<style>
+/* ================= GLOBAL LAYOUT ================= */
+body {
+  font-family: 'Segoe UI', sans-serif;
+  margin: 0;
+  background: #eef6fb;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+header {
+  background: #2360a0;
+  color: #fff;
+  padding: 15px;
+  text-align: center;
+  font-size: 1.5em;
+  font-weight: bold;
+}
+nav {
+  background: #f5f7fc;
+  padding: 10px;
+  text-align: center;
+  border-bottom: 2px solid #2360a0;
+}
+nav button {
+  margin: 3px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 4px;
+  font-weight: 500;
+  cursor: pointer;
+  background: #2360a0;
+  color: #fff;
+}
+nav button:hover {
+  background: #b01830;
+}
+#map {
+  flex: 1;
+  height: 460px;
+}
+footer {
+  background: #2360a0;
+  color: #fff;
+  padding: 10px;
+  text-align: center;
+  font-size: 0.85em;
+}
+.info {
+  background: #e9f7fc;
+  padding: 8px;
+  text-align: center;
+  font-size: 0.95em;
+}
+#coords {
+  color: #22815a;
+}
+#routeInfo {
+  margin-top: 5px;
+  color: #444;
+}
+/* ================= SEARCH BAR ================= */
+#searchBar {
+  position: absolute;
+  top: 145px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+}
+#searchInput {
+  padding: 6px 10px;
+  width: 260px;
+  border: 1px solid #ccc;
+  border-radius: 5px 0 0 5px;
+  font-size: 0.95em;
+}
+#searchBtn {
+  padding: 6px 12px;
+  border: none;
+  background: #2360a0;
+  color: #fff;
+  border-radius: 0 5px 5px 0;
+  cursor: pointer;
+}
+#searchBtn:hover { background: #b01830; }
+/* ================= MODALS ================= */
+.modal {
+  display: none;
+  position: fixed;
+  z-index: 2000;
+  left: 0; top: 0;
+  width: 100%; height: 100%;
+  background: rgba(0,0,0,0.5);
+}
+.modal-content {
+  background: #fff;
+  margin: 8% auto;
+  padding: 20px;
+  max-width: 500px;
+  border-radius: 8px;
+}
+.modal-content h2 { margin-top: 0; color: #2360a0; }
+.close {
+  float: right;
+  cursor: pointer;
+  font-size: 1.2em;
+  font-weight: bold;
+}
+/* ================= RESPONSIVENESS ================= */
+@media (max-width: 600px) {
+  #searchInput { width: 180px; font-size: 0.85em; }
+  nav button { font-size: 0.8em; padding: 6px 8px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<header>🗺 Ganga Map Explorer – Advanced</header>
+
+<!-- ================= NAVIGATION ================= -->
+<nav>
+  <button id="routingBtn">Routing</button>
+  <button id="helpBtn">Help</button>
+  <button id="contactBtn">Contact</button>
+  <button id="locateBtn">Find My Location</button>
+  <button id="resetBtn">Reset</button>
+  <button id="themeBtn">Toggle Theme</button>
+</nav>
+
+<!-- ================= INFO PANEL ================= -->
+<div class="info" id="infoPanel">
+  Select your <b>starting point</b> by clicking on the map.
+  <div id="coords"></div>
+  <div id="routeInfo"></div>
+</div>
+
+<!-- ================= SEARCH BAR ================= -->
+<div id="searchBar">
+  <input type="text" id="searchInput" placeholder="Search a place...">
+  <button id="searchBtn">Go</button>
+</div>
+
+<!-- ================= MAP ================= -->
+<div id="map"></div>
+
+<!-- ================= FOOTER ================= -->
+<footer>© 2025 Ganga Map Explorer | Leaflet & OpenStreetMap</footer>
+
+<!-- ================= HELP MODAL ================= -->
+<div id="helpModal" class="modal">
+  <div class="modal-content">
+    <span class="close" data-close="helpModal">&times;</span>
+    <h2>Help – How to Use</h2>
+    <ol>
+      <li>Click map to set start point.</li>
+      <li>Click again to set destination.</li>
+      <li>Route, distance & time will appear.</li>
+      <li>Use Search bar to find a location.</li>
+      <li>“Find My Location” for your position.</li>
+      <li>Toggle map theme and reset anytime.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ================= CONTACT MODAL ================= -->
+<div id="contactModal" class="modal">
+  <div class="modal-content">
+    <span class="close" data-close="contactModal">&times;</span>
+    <h2>Contact Us</h2>
+    <p><b>Email:</b> support@gangamap.com</p>
+    <p><b>Phone:</b> +91 98765 43210</p>
+    <form onsubmit="alert('Message sent!');this.reset();return false;">
+      <input type="text" placeholder="Your Name" required style="width:100%;margin-bottom:8px;">
+      <input type="email" placeholder="Your Email" required style="width:100%;margin-bottom:8px;">
+      <textarea placeholder="Your message" required style="width:100%;height:80px;margin-bottom:8px;"></textarea>
+      <button type="submit">Send</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= Leaflet & Routing JS ================= -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet-routing-machine/dist/leaflet-routing-machine.min.js"></script>
+
+<script>
+// ============ MAP INITIALIZATION ============
+const defaultCenter = [25.4382, 81.8333];
+let map = L.map('map').setView(defaultCenter, 12);
+
+// Map tiles
+let tileLight = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom: 19, attribution: '© OpenStreetMap'
+}).addTo(map);
+let tileDark = L.tileLayer('https://tiles.stadiamaps.com/tiles/alidade_smooth_dark/{z}/{x}/{y}{r}.png',{
+  maxZoom: 19, attribution: '© OpenStreetMap'
+});
+let tileSat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/' +
+  'World_Imagery/MapServer/tile/{z}/{y}/{x}', { attribution: 'Tiles © Esri' });
+
+// Layer control
+L.control.layers({"Light": tileLight, "Dark": tileDark, "Satellite": tileSat}).addTo(map);
+
+// Sample Points of Interest along the Ganga
+const poiList = [
+  {pos:[25.4358,81.8463], name:"Sangam, Prayagraj"},
+  {pos:[25.3700,82.9739], name:"Varanasi"},
+  {pos:[27.5726,80.6755], name:"Kanpur Ghat"},
+  {pos:[24.7914,84.9990], name:"Patna Ganga Ghat"},
+];
+poiList.forEach(p => L.marker(p.pos).addTo(map).bindPopup(p.name));
+
+// ============ ROUTING STATE ============
+let startMarker=null,endMarker=null,routeControl=null,state='start';
+
+// Mouse coordinates display
+map.on('mousemove', e => document.getElementById('coords').textContent =
+  `Lat: ${e.latlng.lat.toFixed(5)}, Lng: ${e.latlng.lng.toFixed(5)}`);
+map.on('mouseout', ()=>document.getElementById('coords').textContent='');
+
+// Click to set start/end points
+map.on('click', e=>{
+  if(state==='start'){
+    if(startMarker) map.removeLayer(startMarker);
+    startMarker = L.marker(e.latlng,{icon:L.icon({
+      iconUrl:'https://cdn-icons-png.flaticon.com/512/876/876814.png',iconSize:[28,28],iconAnchor:[14,28]
+    })}).addTo(map).bindPopup("Start").openPopup();
+    document.getElementById('infoPanel').firstChild.textContent =
+      'Now select your destination by clicking on the map.';
+    state='end';
+  } else if(state==='end'){
+    if(endMarker) map.removeLayer(endMarker);
+    endMarker = L.marker(e.latlng,{icon:L.icon({
+      iconUrl:'https://cdn-icons-png.flaticon.com/512/684/684908.png',iconSize:[28,28],iconAnchor:[14,28]
+    })}).addTo(map).bindPopup("End").openPopup();
+    state='done';
+    drawRoute();
+  }
+});
+
+// Draw routing path
+function drawRoute(){
+  if(routeControl) { map.removeControl(routeControl); routeControl=null; }
+  if(!startMarker || !endMarker) return;
+  routeControl = L.Routing.control({
+    waypoints: [startMarker.getLatLng(), endMarker.getLatLng()],
+    lineOptions:{styles:[{color:'#1667b1', weight:5, opacity:0.85}]},
+    addWaypoints:false, draggableWaypoints:false, fitSelectedRoutes:true, show:false
+  }).on('routesfound', e=>{
+    let sum = e.routes[0].summary;
+    document.getElementById('routeInfo').textContent =
+      `Distance: ${(sum.totalDistance/1000).toFixed(2)} km | Time: ${(sum.totalTime/60).toFixed(1)} mins`;
+    document.getElementById('infoPanel').firstChild.textContent =
+      'Route found! Reset to try again.';
+  }).addTo(map);
+}
+
+// ============ BUTTON EVENTS ============
+document.getElementById('routingBtn').onclick=()=>{
+  alert("Routing mode active.\nClick on map to set start point, then destination.");
+  state='start';
+};
+document.getElementById('resetBtn').onclick=()=>{
+  if(startMarker) {map.removeLayer(startMarker); startMarker=null;}
+  if(endMarker) {map.removeLayer(endMarker); endMarker=null;}
+  if(routeControl) {map.removeControl(routeControl); routeControl=null;}
+  document.getElementById('routeInfo').textContent = '';
+  state='start';
+  document.getElementById('infoPanel').firstChild.textContent =
+    'Select your starting point by clicking on the map.';
+};
+document.getElementById('themeBtn').onclick=()=>{
+  if(map.hasLayer(tileLight)){ map.removeLayer(tileLight); tileDark.addTo(map); }
+  else if(map.hasLayer(tileDark)){ map.removeLayer(tileDark); tileSat.addTo(map); }
+  else { map.removeLayer(tileSat); tileLight.addTo(map); }
+};
+document.getElementById('locateBtn').onclick=()=>{
+  if(!navigator.geolocation){ alert("Geolocation not supported."); return; }
+  navigator.geolocation.getCurrentPosition(pos=>{
+    let latlng = [pos.coords.latitude, pos.coords.longitude];
+    L.marker(latlng).addTo(map).bindPopup("You are here").openPopup();
+    map.setView(latlng, 14);
+  }, ()=>alert("Unable to fetch location."));
+};
+
+// ============ SEARCH FEATURE ============
+document.getElementById('searchBtn').onclick=()=>{
+  let query = document.getElementById('searchInput').value;
+  if(!query) return alert("Enter location");
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+    .then(r=>r.json()).then(data=>{
+      if(data.length===0){alert("No results"); return;}
+      let place = data[0];
+      let latlng = [place.lat, place.lon];
+      L.marker(latlng).addTo(map).bindPopup(place.display_name).openPopup();
+      map.setView(latlng, 14);
+    });
+};
+
+// ============ HELP & CONTACT MODALS ============
+function openModal(id){ document.getElementById(id).style.display='block'; }
+function closeModal(id){ document.getElementById(id).style.display='none'; }
+document.getElementById('helpBtn').onclick=()=>openModal('helpModal');
+document.getElementById('contactBtn').onclick=()=>openModal('contactModal');
+document.querySelectorAll('.close').forEach(c=>{
+  c.onclick=()=>closeModal(c.getAttribute('data-close'));
+});
+window.onclick= e=>{
+  if(e.target.classList.contains('modal')) e.target.style.display='none';
+};
+</script>
+</body>
+</html>
